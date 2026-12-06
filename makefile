@@ -1,2 +1,2 @@
 all:
-	cargo run --bin d04
+	cargo run --bin d05
