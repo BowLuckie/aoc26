@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fmt::{self, Display, Formatter},
     str::Chars,
 };
@@ -73,16 +73,18 @@ fn main() {
         .map(consume_instruction)
         .collect::<Vec<Instruction>>();
 
-    println!("part1: {:?}", part1(instructions));
+    println!(
+        "part1: {}\n\
+        part2: {}",
+        part1(instructions.clone()),
+        part2(instructions)
+    );
 }
 
-#[allow(unused)]
 fn part1(instructions: Vec<Instruction>) -> usize {
     let mut map = HashMap::new();
     for n in 1..=3 {
         let cart = cart_product(&instructions, n);
-
-        let before = map.len();
 
         for iset in cart {
             map.insert(parse(&iset), iset);
@@ -103,52 +105,94 @@ fn part1(instructions: Vec<Instruction>) -> usize {
     keys.iter().sum()
 }
 
+fn part2(instructions: Vec<Instruction>) -> usize {
+    let mut set: HashSet<usize> = HashSet::new();
+    let mut visited: HashSet<Vec<usize>> = HashSet::new();
+
+    walk(vec![0], &instructions, &mut set, &mut visited);
+
+    set.iter().sum()
+}
+
+fn walk(
+    node: Vec<usize>,
+    instructions: &[Instruction],
+    numbers: &mut HashSet<usize>,
+    visited: &mut HashSet<Vec<usize>>,
+) {
+    if !visited.insert(node.clone()) {
+        return;
+    }
+
+    numbers.insert(stack_to_number(&node));
+
+    for inst in instructions {
+        let mut next = node.clone();
+
+        if apply_inst(*inst, &mut next) {
+            walk(next, instructions, numbers, visited);
+        }
+    }
+}
+
 fn parse(instructions: &[Instruction]) -> usize {
     let mut stack: Vec<usize> = vec![0];
     for inst in instructions {
-        match inst {
-            Instruction::Bksp => {
-                if stack.len() > 1 {
-                    stack.pop();
-                } else {
-                    stack = vec![0];
-                }
-            }
-            Instruction::Oct => {
-                let number = stack_to_number(stack);
-                let oct: Vec<usize> = number_to_stack(number, 8);
-                stack = oct;
-            }
-            Push(n) => {
-                if stack == [0] {
-                    stack[0] = *n
-                } else {
-                    stack.push(*n);
-                }
-            }
-            Instruction::Mult(n) => {
-                let number = stack_to_number(stack);
-                stack = number_to_stack(number * *n, 10);
-            }
-            Instruction::Div(n) => {
-                let number = stack_to_number(stack);
-                stack = number_to_stack(number / *n, 10);
-            }
-            Transform(from, to) => {
-                let mut new_stack = Vec::new();
-                for n in &stack {
-                    if *n == *from {
-                        new_stack.push(*to);
-                    } else {
-                        new_stack.push(*n);
-                    }
-                }
-                stack = new_stack
-            }
-        };
+        apply_inst(*inst, &mut stack);
     }
 
     stack.iter().fold(0, |acc, &n| acc * 10 + n)
+}
+
+fn apply_inst(instruction: Instruction, stack: &mut Vec<usize>) -> bool {
+    let old = stack.clone();
+    match &instruction {
+        Instruction::Bksp => {
+            if stack.len() > 1 {
+                stack.pop();
+            } else {
+                *stack = vec![0];
+            }
+        }
+        Instruction::Oct => {
+            let number = stack_to_number(stack);
+            let oct: Vec<usize> = number_to_stack(number, 8);
+            *stack = oct;
+        }
+        Push(n) => {
+            if *stack == [0] {
+                stack[0] = *n
+            } else {
+                stack.push(*n);
+            }
+        }
+        Instruction::Mult(n) => {
+            let number = stack_to_number(stack);
+            *stack = number_to_stack(number * *n, 10);
+        }
+        Instruction::Div(n) => {
+            let number = stack_to_number(stack);
+            *stack = number_to_stack(number / *n, 10);
+        }
+        Transform(from, to) => {
+            let mut new_stack = Vec::new();
+            for n in &*stack {
+                if *n == *from {
+                    new_stack.push(*to);
+                } else {
+                    new_stack.push(*n);
+                }
+            }
+            *stack = new_stack
+        }
+    };
+
+    if stack.len() > 4 {
+        *stack = old;
+        return false;
+    }
+
+    true
 }
 
 fn number_to_stack(mut number: usize, radix: usize) -> Vec<usize> {
@@ -167,7 +211,7 @@ fn number_to_stack(mut number: usize, radix: usize) -> Vec<usize> {
     stack
 }
 
-fn stack_to_number(stack: Vec<usize>) -> usize {
+fn stack_to_number(stack: &[usize]) -> usize {
     stack.iter().fold(0, |acc, &n| acc * 10 + n)
 }
 

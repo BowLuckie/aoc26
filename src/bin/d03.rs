@@ -39,12 +39,16 @@ fn main() {
     assert_eq!(forest.len(), width * height);
 
     let rows: Vec<&[ForestItem]> = forest.chunks(width).collect();
-    let sqc = part2(rows);
 
-    println!("{}", sqc);
+    println!(
+        "part1: {}\n\
+        part2: {}",
+        part1(rows.clone()),
+        part2(rows)
+    );
 }
 
-#[allow(clippy::needless_borrow, unused)]
+#[allow(unused)]
 fn part1(rows: Vec<&[ForestItem]>) -> usize {
     let mut squares_found = 0;
     for (rown, row) in rows.iter().enumerate() {
@@ -52,7 +56,7 @@ fn part1(rows: Vec<&[ForestItem]>) -> usize {
             if t == &ForestItem::NoTree {
                 continue;
             }
-            for (offset, o) in (&row[this + 1..]).iter().enumerate() {
+            for (offset, o) in (row[this + 1..]).iter().enumerate() {
                 if o == &ForestItem::NoTree {
                     continue;
                 }
